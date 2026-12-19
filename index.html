@@ -1,1 +1,483 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HanziFlow — HSK 3 Trainer</title>
+  <style>
+    :root {
+      --bg: #080d1a;
+      --card: #111930;
+      --accent: #58cc02;
+      --gold: #d4af37;
+      --text: #f4f7ff;
+      --muted: #98a6c8;
+      --danger: #ff4b4b;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .wrap { max-width: 780px; margin: 0 auto; padding: 20px; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--gold), #ffe082);
+      color: #080d1a; display: grid; place-items: center; font-weight: 900;
+    }
+    .badge { background: #1a274d; padding: 6px 12px; border-radius: 999px; font-size: 13px; color: var(--gold); }
+    .card { background: var(--card); border: 1px solid #233361; border-radius: 16px; padding: 20px; margin-top: 16px; }
+    .scene-box {
+      border-radius: 14px; overflow: hidden; border: 1px solid #2c3f75;
+      background: #0c1429; margin: 12px 0;
+    }
+    .scene-box svg { width: 100%; height: 170px; display: block; }
+    .scene-cap {
+      padding: 8px 12px; font-size: 13px; color: var(--gold);
+      background: rgba(10, 16, 34, 0.85); border-top: 1px solid #233361;
+    }
+    button {
+      background: var(--accent); color: #071203; border: 0; border-radius: 12px;
+      padding: 10px 15px; font-weight: 700; cursor: pointer;
+    }
+    button.sec { background: #20305c; color: var(--text); }
+    button.warn { background: var(--gold); color: #111; }
+    button.active-lang { outline: 2px solid var(--gold); }
+    .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .opt { background: #172344; color: var(--text); border: 1px solid #2c3f75; text-align: left; }
+    .chat { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+    .msg { padding: 10px 12px; border-radius: 12px; max-width: 85%; }
+    .bot { background: #1a2852; align-self: flex-start; }
+    .me { background: #284914; align-self: flex-end; }
+    input, textarea {
+      width: 100%; background: #0b1124; color: var(--text);
+      border: 1px solid #2c3f75; border-radius: 10px; padding: 10px; margin-top: 8px;
+    }
+    .lock { border: 2px solid var(--danger); text-align: center; }
+    .muted { color: var(--muted); font-size: 14px; }
+    .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">
+        <div class="logo">汉</div>
+        <div>
+          <h2 style="margin:0;">HanziFlow</h2>
+          <div class="muted" id="trialInfo"></div>
+        </div>
+      </div>
+      <div class="row" style="margin:0;">
+        <button class="sec" id="lang-kk" onclick="setLang('kk')">ҚАЗ</button>
+        <button class="sec" id="lang-ru" onclick="setLang('ru')">РУС</button>
+        <button class="sec" id="lang-en" onclick="setLang('en')">ENG</button>
+        <span class="badge" id="xpBadge">XP: 0</span>
+        <button class="sec" id="adminBtn" onclick="openAdmin()">Admin</button>
+      </div>
+    </div>
+
+    <div class="card lock hidden" id="paywall">
+      <h3 id="pwTitle"></h3>
+      <p class="muted" id="pwDesc"></p>
+      <p id="pwPhone"></p>
+      <p class="muted" id="pwNote"></p>
+      <button class="warn" id="pwBtn" onclick="openAdmin()"></button>
+    </div>
+
+    <div id="app">
+      <div class="card">
+        <div class="muted" id="qMeta"></div>
+        <h3 id="qPrompt"></h3>
+        <div class="scene-box">
+          <div id="qArt"></div>
+          <div class="scene-cap" id="qCap"></div>
+        </div>
+        <div class="row">
+          <button class="sec" id="listenBtn" onclick="speakCurrent()">🔊</button>
+        </div>
+        <div class="opts" id="qOpts"></div>
+        <div class="muted" id="qFeedback" style="margin-top:10px;"></div>
+        <div class="row">
+          <button id="nextBtn" onclick="nextQ()"></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;" id="chatTitle"></h3>
+        <div class="chat" id="chatBox"></div>
+        <div class="row" style="margin:0;">
+          <input id="chatInput" />
+          <button id="sendBtn" onclick="sendChat()"></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card hidden" id="adminPanel">
+      <h3 style="margin-top:0;" id="admTitle"></h3>
+      <div class="muted" id="admDesc"></div>
+      <textarea id="jsonEditor" rows="8"></textarea>
+      <div class="row">
+        <button id="saveBtn" onclick="saveLessons()"></button>
+        <button class="warn" id="actBtn" onclick="activatePaid30()"></button>
+        <button class="sec" id="closeBtn" onclick="closeAdmin()"></button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ADMIN_PIN = "2026";
+    const TRIAL_DAYS = 7;
+
+    const SCENES = {
+      wall: {
+        caption: {
+          kk: "Ұлы Қытай қорғаны (长城) — тау жотасындағы тарихи бағыт",
+          ru: "Великая Китайская стена (长城) — горный маршрут",
+          en: "Great Wall of China (长城) — mountain trail"
+        },
+        svg: `<svg viewBox="0 0 600 170" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#132247"/>
+              <stop offset="100%" stop-color="#29487a"/>
+            </linearGradient>
+          </defs>
+          <rect width="600" height="170" fill="url(#sky1)"/>
+          <circle cx="490" cy="42" r="22" fill="#f5d77f" opacity="0.9"/>
+          <path d="M0 135 Q140 75 290 120 T600 95 L600 170 L0 170 Z" fill="#1d3b38"/>
+          <path d="M0 148 L120 122 L240 136 L370 105 L500 118 L600 98 L600 116 L500 134 L370 122 L240 150 L120 138 L0 164 Z" fill="#d4af37"/>
+          <rect x="112" y="102" width="22" height="32" fill="#e6c86e"/>
+          <rect x="362" y="84" width="24" height="34" fill="#e6c86e"/>
+        </svg>`
+      },
+      city: {
+        caption: {
+          kk: "Қалалық шамдар мен пагода силуэті — күнделікті ырғақ",
+          ru: "Городские огни и силуэт пагоды — ритм мегаполиса",
+          en: "City lanterns and pagoda silhouette — daily pace"
+        },
+        svg: `<svg viewBox="0 0 600 170" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="sky2" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1a1230"/>
+              <stop offset="100%" stop-color="#3b1d3a"/>
+            </linearGradient>
+          </defs>
+          <rect width="600" height="170" fill="url(#sky2)"/>
+          <rect x="50" y="65" width="70" height="105" fill="#182442"/>
+          <rect x="145" y="45" width="85" height="125" fill="#203059"/>
+          <rect x="430" y="55" width="90" height="115" fill="#1d2c52"/>
+          <path d="M270 72 L340 72 L322 52 L288 52 Z" fill="#d4af37"/>
+          <rect x="282" y="72" width="46" height="98" fill="#2a192e"/>
+          <circle cx="90" cy="40" r="10" fill="#ff5e57"/>
+          <circle cx="510" cy="36" r="10" fill="#ff5e57"/>
+        </svg>`
+      },
+      tea: {
+        caption: {
+          kk: "Қытай шай рәсімі мен жоспар — тыныш үзіліс",
+          ru: "Китайская чайная церемония и планы — спокойная пауза",
+          en: "Chinese tea moment and planning — calm break"
+        },
+        svg: `<svg viewBox="0 0 600 170" xmlns="http://www.w3.org/2000/svg">
+          <rect width="600" height="170" fill="#121e2b"/>
+          <ellipse cx="300" cy="138" rx="185" ry="18" fill="#27394d"/>
+          <path d="M245 86 H355 V124 C355 140 340 148 300 148 C260 148 245 140 245 124 Z" fill="#d4af37"/>
+          <path d="M355 96 Q388 96 388 114 Q388 130 355 130" fill="none" stroke="#d4af37" stroke-width="8"/>
+          <path d="M275 62 Q285 42 275 24 M310 64 Q320 40 310 20" fill="none" stroke="#9ec5ab" stroke-width="4" opacity="0.7"/>
+        </svg>`
+      }
+    };
+
+    const I18N = {
+      kk: {
+        trialLeft: (d) => `Тегін кезең: ${d} күн қалды`,
+        paidActive: "Белсенді жазылым (500 ₸/ай)",
+        pwTitle: "7 күндік тегін кезең аяқталды",
+        pwDesc: "Жалғастыру үшін айына 500 ₸ төлем қажет.",
+        pwPhone: "Аударым нөмірі: +77751737060",
+        pwNote: "Ескерту: нақты автоматты списание үшін серверлік төлем вебхугі қажет.",
+        pwBtn: "Админ растауы (PIN)",
+        qMeta: (i, n) => `Тапсырма ${i} / ${n}`,
+        listen: "🔊 Тыңдау",
+        next: "Келесі тапсырма",
+        correct: "Дұрыс! +10 XP",
+        wrong: (m) => `Қате. Дұрысы: ${m}`,
+        chatTitle: "Сөйлейтін бот (мұғалімсіз)",
+        chatPh: "Қытайша, қазақша, орысша немесе ағылшынша жаз",
+        send: "Жіберу",
+        welcome: "你好！Мен HanziFlow сөйлейтін ботымын.",
+        admTitle: "Админ-панель",
+        admDesc: "Тапсырмаларды JSON форматында өңдеу (scene: wall | city | tea):",
+        save: "Сақтау",
+        act30: "30 күнге белсендіру",
+        close: "Жабу",
+        pinPrompt: "Админ PIN:",
+        pinErr: "Қате PIN",
+        saved: "Сақталды!",
+        jsonErr: "JSON форматы қате",
+        actDone: "30 күнге белсендірілді."
+      },
+      ru: {
+        trialLeft: (d) => `Бесплатный период: осталось ${d} дн.`,
+        paidActive: "Подписка активна (500 ₸/мес.)",
+        pwTitle: "7-дневный бесплатный период завершён",
+        pwDesc: "Для продолжения требуется оплата 500 ₸ в месяц.",
+        pwPhone: "Номер для перевода: +77751737060",
+        pwNote: "Примечание: для реального автосписания нужен серверный платёжный webhook.",
+        pwBtn: "Подтверждение админа (PIN)",
+        qMeta: (i, n) => `Задание ${i} / ${n}`,
+        listen: "🔊 Озвучить",
+        next: "Следующее задание",
+        correct: "Верно! +10 XP",
+        wrong: (m) => `Ошибка. Правильно: ${m}`,
+        chatTitle: "Разговорный бот (без кураторов)",
+        chatPh: "Напишите на китайском, русском, казахском или английском",
+        send: "Отправить",
+        welcome: "你好！Я разговорный бот HanziFlow.",
+        admTitle: "Админ-панель",
+        admDesc: "Редактирование заданий в JSON (scene: wall | city | tea):",
+        save: "Сохранить",
+        act30: "Активировать на 30 дней",
+        close: "Закрыть",
+        pinPrompt: "PIN администратора:",
+        pinErr: "Неверный PIN",
+        saved: "Сохранено!",
+        jsonErr: "Ошибка формата JSON",
+        actDone: "Активировано на 30 дней."
+      },
+      en: {
+        trialLeft: (d) => `Free trial: ${d} day(s) left`,
+        paidActive: "Subscription active (500 KZT/mo)",
+        pwTitle: "7-day free trial ended",
+        pwDesc: "Continue with a 500 KZT/month subscription.",
+        pwPhone: "Transfer number: +77751737060",
+        pwNote: "Note: real automatic billing requires a server-side payment webhook.",
+        pwBtn: "Admin unlock (PIN)",
+        qMeta: (i, n) => `Task ${i} / ${n}`,
+        listen: "🔊 Listen",
+        next: "Next task",
+        correct: "Correct! +10 XP",
+        wrong: (m) => `Not quite. Answer: ${m}`,
+        chatTitle: "Speaking bot (no curators)",
+        chatPh: "Type in Chinese, English, Kazakh, or Russian",
+        send: "Send",
+        welcome: "你好！I am your HanziFlow speaking bot.",
+        admTitle: "Admin panel",
+        admDesc: "Edit tasks in JSON (scene: wall | city | tea):",
+        save: "Save",
+        act30: "Activate for 30 days",
+        close: "Close",
+        pinPrompt: "Admin PIN:",
+        pinErr: "Invalid PIN",
+        saved: "Saved!",
+        jsonErr: "Invalid JSON",
+        actDone: "Activated for 30 days."
+      }
+    };
+
+    const DEFAULT_LESSONS = [
+      {
+        hanzi: "旅游",
+        pinyin: "lǚyóu",
+        scene: "wall",
+        meaning: { kk: "саяхаттау", ru: "путешествовать", en: "travel" },
+        options: {
+          kk: ["саяхаттау", "киім жуу", "ұйықтау", "сату"],
+          ru: ["путешествовать", "стирать одежду", "спать", "продавать"],
+          en: ["travel", "do laundry", "sleep", "sell"]
+        }
+      },
+      {
+        hanzi: "一点儿也不忙",
+        pinyin: "yìdiǎnr yě bù máng",
+        scene: "city",
+        meaning: { kk: "мүлдем қарбалас емес", ru: "совсем не занят", en: "not busy at all" },
+        options: {
+          kk: ["өте алыс", "мүлдем қарбалас емес", "ертең келемін", "дайын емес"],
+          ru: ["очень далеко", "совсем не занят", "приду завтра", "не готово"],
+          en: ["very far", "not busy at all", "coming tomorrow", "not ready"]
+        }
+      },
+      {
+        hanzi: "打算",
+        pinyin: "dǎsuàn",
+        scene: "tea",
+        meaning: { kk: "жоспарлау", ru: "планировать", en: "plan / intend" },
+        options: {
+          kk: ["ұмыту", "жоспарлау", "сату", "көшіру"],
+          ru: ["забывать", "планировать", "продавать", "копировать"],
+          en: ["forget", "plan / intend", "sell", "copy"]
+        }
+      }
+    ];
+
+    let lang = localStorage.getItem("hanziflow_lang") || "kk";
+    let user = JSON.parse(localStorage.getItem("hanziflow_user") || "null") || {
+      firstSeen: Date.now(), paidUntil: 0, xp: 0, idx: 0
+    };
+    localStorage.setItem("hanziflow_user", JSON.stringify(user));
+
+    let lessons = JSON.parse(localStorage.getItem("hanziflow_lessons") || "null") || DEFAULT_LESSONS;
+
+    function setLang(next) {
+      lang = next;
+      localStorage.setItem("hanziflow_lang", lang);
+      ["kk", "ru", "en"].forEach(l => {
+        document.getElementById("lang-" + l).classList.toggle("active-lang", l === lang);
+      });
+      applyI18N();
+      checkAccess();
+      renderQ();
+    }
+
+    function applyI18N() {
+      const t = I18N[lang];
+      document.getElementById("pwTitle").textContent = t.pwTitle;
+      document.getElementById("pwDesc").textContent = t.pwDesc;
+      document.getElementById("pwPhone").textContent = t.pwPhone;
+      document.getElementById("pwNote").textContent = t.pwNote;
+      document.getElementById("pwBtn").textContent = t.pwBtn;
+      document.getElementById("listenBtn").textContent = t.listen;
+      document.getElementById("nextBtn").textContent = t.next;
+      document.getElementById("chatTitle").textContent = t.chatTitle;
+      document.getElementById("chatInput").placeholder = t.chatPh;
+      document.getElementById("sendBtn").textContent = t.send;
+      document.getElementById("admTitle").textContent = t.admTitle;
+      document.getElementById("admDesc").textContent = t.admDesc;
+      document.getElementById("saveBtn").textContent = t.save;
+      document.getElementById("actBtn").textContent = t.act30;
+      document.getElementById("closeBtn").textContent = t.close;
+    }
+
+    function checkAccess() {
+      const t = I18N[lang];
+      const now = Date.now();
+      const trialEnd = user.firstSeen + TRIAL_DAYS * 86400000;
+      const daysLeft = Math.max(0, Math.ceil((trialEnd - now) / 86400000));
+      const isPaid = user.paidUntil > now;
+
+      document.getElementById("trialInfo").textContent = isPaid ? t.paidActive : t.trialLeft(daysLeft);
+      const locked = !isPaid && now > trialEnd;
+      document.getElementById("paywall").classList.toggle("hidden", !locked);
+      document.getElementById("app").classList.toggle("hidden", locked);
+    }
+
+    function renderQ() {
+      const t = I18N[lang];
+      const q = lessons[user.idx % lessons.length];
+      const correct = q.meaning[lang] || q.meaning.kk;
+      const opts = q.options[lang] || q.options.kk;
+      const scene = SCENES[q.scene] || SCENES.wall;
+
+      document.getElementById("xpBadge").textContent = `XP: ${user.xp}`;
+      document.getElementById("qMeta").textContent = t.qMeta((user.idx % lessons.length) + 1, lessons.length);
+      document.getElementById("qPrompt").textContent = `${q.hanzi}  (${q.pinyin})`;
+      document.getElementById("qArt").innerHTML = scene.svg;
+      document.getElementById("qCap").textContent = scene.caption[lang] || scene.caption.kk;
+      document.getElementById("qFeedback").textContent = "";
+
+      const optsEl = document.getElementById("qOpts");
+      optsEl.innerHTML = "";
+      opts.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.className = "opt";
+        btn.textContent = opt;
+        btn.onclick = () => {
+          if (opt === correct) {
+            user.xp += 10;
+            document.getElementById("qFeedback").textContent = t.correct;
+          } else {
+            document.getElementById("qFeedback").textContent = t.wrong(correct);
+          }
+          localStorage.setItem("hanziflow_user", JSON.stringify(user));
+          document.getElementById("xpBadge").textContent = `XP: ${user.xp}`;
+        };
+        optsEl.appendChild(btn);
+      });
+    }
+
+    function nextQ() {
+      user.idx += 1;
+      localStorage.setItem("hanziflow_user", JSON.stringify(user));
+      renderQ();
+    }
+
+    function speak(text) {
+      if (!("speechSynthesis" in window)) return;
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "zh-CN";
+      speechSynthesis.speak(u);
+    }
+
+    function speakCurrent() {
+      speak(lessons[user.idx % lessons.length].hanzi);
+    }
+
+    function addMsg(text, cls) {
+      const box = document.getElementById("chatBox");
+      const div = document.createElement("div");
+      div.className = `msg ${cls}`;
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendChat() {
+      const inp = document.getElementById("chatInput");
+      const text = inp.value.trim();
+      if (!text) return;
+      addMsg(text, "me");
+      inp.value = "";
+
+      let reply = "很好！继续练习吧。(Hěn hǎo! Jìxù liànxí ba.)";
+      if (/忙|busy|қарбалас|занят/i.test(text)) {
+        reply = "你最近很忙吗？(Nǐ zuìjìn hěn máng ma?)";
+      } else if (/你好|hello|hi|сәлем|привет/i.test(text)) {
+        reply = "你好！今天学什么？(Nǐ hǎo! Jīntiān xué shénme?)";
+      }
+      addMsg(reply, "bot");
+      speak(reply.split("(")[0]);
+    }
+
+    function openAdmin() {
+      const t = I18N[lang];
+      const pin = prompt(t.pinPrompt);
+      if (pin !== ADMIN_PIN) return alert(t.pinErr);
+      document.getElementById("jsonEditor").value = JSON.stringify(lessons, null, 2);
+      document.getElementById("adminPanel").classList.remove("hidden");
+    }
+
+    function closeAdmin() {
+      document.getElementById("adminPanel").classList.add("hidden");
+    }
+
+    function saveLessons() {
+      const t = I18N[lang];
+      try {
+        lessons = JSON.parse(document.getElementById("jsonEditor").value);
+        localStorage.setItem("hanziflow_lessons", JSON.stringify(lessons));
+        user.idx = 0;
+        localStorage.setItem("hanziflow_user", JSON.stringify(user));
+        renderQ();
+        alert(t.saved);
+      } catch {
+        alert(t.jsonErr);
+      }
+    }
+
+    function activatePaid30() {
+      const t = I18N[lang];
+      user.paidUntil = Date.now() + 30 * 86400000;
+      localStorage.setItem("hanziflow_user", JSON.stringify(user));
+      checkAccess();
+      alert(t.actDone);
+    }
+
+    addMsg(I18N[lang].welcome, "bot");
+    setLang(lang);
+  </script>
+</body>
+</html>
 
